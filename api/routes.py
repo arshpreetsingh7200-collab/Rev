@@ -13,12 +13,34 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, HTTPException, Path
 from pydantic import BaseModel
 
+from engine.calculator import Calculator, CalculatorError, Operation
 from engine.orchestrator import RecoveryOrchestrator
 from models.customer import Customer
 from models.payment import FailureCode, Payment, PaymentStatus
 from models.subscription import Subscription, SubscriptionStatus
 
 router = APIRouter(tags=["recovery"])
+
+# ---------------------------------------------------------------------------
+# Calculator endpoints
+# ---------------------------------------------------------------------------
+
+_calculator = Calculator()
+
+
+class CalculateRequest(BaseModel):
+    a: float
+    b: float
+    operation: Operation
+
+
+@router.post("/calculator", tags=["calculator"], summary="Perform arithmetic calculation")
+def calculate(req: CalculateRequest) -> dict[str, Any]:
+    try:
+        result = _calculator.calculate(req.a, req.b, req.operation)
+    except CalculatorError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"a": req.a, "b": req.b, "operation": req.operation, "result": result}
 
 # ---------------------------------------------------------------------------
 # Dependency — swap this for a real factory bound to your DB session
